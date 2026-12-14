@@ -78,6 +78,17 @@ nvic_RequestState_t Nvic_Get_CoreIrq_Prio   (nvic_CoreIrqList_t irqId, nvic_IrqP
 
 ---
 
+## STM32C0 (Cortex-M0+) Specifics
+
+- **Priorities:** 2 implemented bits (0 - 3, `NVIC_PRIO_BITS`), no priority grouping - all bits are pre-emption priority. NVIC `IP` and SCB `SHP` registers are accessed by 32-bit words only (4 priority fields per word); setters write only the field of the interrupt.
+- **Core exceptions:** Reset, NMI, HardFault, SVCall, PendSV, SysTick. Exceptions 4 - 10, 12 and 13 are reserved (no MemManage, BusFault, UsageFault, DebugMonitor - faults escalate to HardFault). Configurable priority: SVCall, PendSV, SysTick.
+- **Peripheral interrupts:** list generated from the CMSIS device headers per line (26 - 33 lines, IRQn 0 - 31). Shared positions are named per device: `RCC` / `RCC_CRS` (STM32C071), `DMAMUX1` / `DMAMUX1_DMA1_CH4_5` (STM32C051, C071) / `DMAMUX1_DMA1_CH4_5_6_7` (STM32C091, C092).
+- **No FPU:** `Nvic_Set_FpuActive()` has no effect (kept for the common interface, called by StartUp); floating point is done by the software library.
+- **No fault status registers:** `Nvic_Get_FaultStatus()` returns `NVIC_REQUEST_ERROR`.
+- **RAM vector table:** up to 16 + 32 vectors (192 bytes), aligned to 256 bytes by the linker script, VTOR is present on STM32C0.
+
+---
+
 ## Usage Example
 
 ```c
