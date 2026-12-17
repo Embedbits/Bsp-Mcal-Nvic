@@ -48,6 +48,9 @@ static void Ut_Nvic_UserDefaultHandler( void );
 /** Core IRQ index of reserved exception 7 (Cortex-M7, exception number - 1) */
 #define UT_NVIC_CORE_IRQ_RESERVED           ( (nvic_CoreIrqList_t)6u )
 
+/** Value of the emulated ICIALLU before the call - the invalidation of the instruction cache writes 0 */
+#define UT_NVIC_ICIALLU_MARK                ( 0xFFFFFFFFu )
+
 /* ============================== MACROS ==================================== */
 
 /** NVIC register index of the IRQ */
@@ -201,7 +204,8 @@ void Ut_Nvic_Init_InstructionCacheEnabled( void )
     TEST_ASSERT_EQUAL_HEX32( SCB_CCR_IC_Msk, SCB->CCR & ( SCB_CCR_IC_Msk | SCB_CCR_DC_Msk ) );
     TEST_ASSERT_TRUE( 3u < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB ) );
     TEST_ASSERT_TRUE( 2u < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB ) );
-    TEST_ASSERT_EQUAL_HEX32( FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk, FPU->FPCCR & ( FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk ) );
+    TEST_ASSERT_EQUAL_HEX32( FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk,
+                             FPU->FPCCR & ( FPU_FPCCR_ASPEN_Msk | FPU_FPCCR_LSPEN_Msk ) );
 }
 
 
@@ -278,6 +282,29 @@ void Ut_Nvic_Deinit_RestoresDefaultHandlers( void )
     TEST_ASSERT_NOT_EQUAL( (uintptr_t)Ut_Nvic_UserHandler, (uintptr_t)handler );
 }
 
+
+/**
+ * \brief   Nvic_Deinit() invalidates the instruction cache after it restores the vector table.
+ *
+ * \details Initializes the module, marks the emulated ICIALLU and deinitializes the module.
+ *
+ * \par Expected results
+ * - ICIALLU written (instruction cache invalidated), barriers DSB / ISB executed.
+ */
+void Ut_Nvic_Deinit_InstructionCacheInvalidated( void )
+{
+    Nvic_Init();
+    SCB->ICIALLU = UT_NVIC_ICIALLU_MARK;
+    const uint32_t dsbCnt = CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB );
+    const uint32_t isbCnt = CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB );
+
+    Nvic_Deinit();
+
+    TEST_ASSERT_EQUAL_HEX32( 0u, SCB->ICIALLU );
+    TEST_ASSERT_TRUE( dsbCnt < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB ) );
+    TEST_ASSERT_TRUE( isbCnt < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB ) );
+}
+
 /* ========================= PERIPHERAL HANDLERS ============================ */
 
 /**
@@ -298,6 +325,30 @@ void Ut_Nvic_Set_PeriphIrq_Handler_StoresHandler( void )
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Get_PeriphIrq_Handler( NVIC_PERIPH_IRQ_TIM2, &handler ) );
 
     TEST_ASSERT_EQUAL_PTR( Ut_Nvic_UserHandler, handler );
+}
+
+
+/**
+ * \brief   Nvic_Set_PeriphIrq_Handler() invalidates the instruction cache after the vector write.
+ *
+ * \details Initializes the module, marks the emulated ICIALLU and sets user handler of TIM2.
+ *
+ * \par Expected results
+ * - NVIC_REQUEST_OK.
+ * - ICIALLU written (instruction cache invalidated), barriers DSB / ISB executed.
+ */
+void Ut_Nvic_Set_PeriphIrq_Handler_InstructionCacheInvalidated( void )
+{
+    Nvic_Init();
+    SCB->ICIALLU = UT_NVIC_ICIALLU_MARK;
+    const uint32_t dsbCnt = CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB );
+    const uint32_t isbCnt = CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB );
+
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_PeriphIrq_Handler( NVIC_PERIPH_IRQ_TIM2, Ut_Nvic_UserHandler ) );
+
+    TEST_ASSERT_EQUAL_HEX32( 0u, SCB->ICIALLU );
+    TEST_ASSERT_TRUE( dsbCnt < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB ) );
+    TEST_ASSERT_TRUE( isbCnt < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB ) );
 }
 
 
@@ -469,7 +520,8 @@ void Ut_Nvic_Set_PeriphIrq_Active_WritesIserBit( void )
 {
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_PeriphIrq_Active( NVIC_PERIPH_IRQ_USART1 ) );
 
-    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_USART1 ), NVIC->ISER[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_USART1 ) ] );
+    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_USART1 ),
+                             NVIC->ISER[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_USART1 ) ] );
     TEST_ASSERT_EQUAL_HEX32( 0u, NVIC->ICER[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_USART1 ) ] );
 }
 
@@ -508,7 +560,8 @@ void Ut_Nvic_Set_PeriphIrq_Inactive_WritesIcerBitWithBarriers( void )
 {
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_PeriphIrq_Inactive( NVIC_PERIPH_IRQ_TIM2 ) );
 
-    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_TIM2 ), NVIC->ICER[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_TIM2 ) ] );
+    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_TIM2 ),
+                             NVIC->ICER[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_TIM2 ) ] );
     TEST_ASSERT_EQUAL_HEX32( 0u, NVIC->ISER[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_TIM2 ) ] );
 
     /* Interrupt is disabled before return (ARM recommended sequence) */
@@ -545,7 +598,8 @@ void Ut_Nvic_Set_PeriphIrq_Pending_Active_WritesIspr( void )
 {
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_PeriphIrq_Pending( NVIC_PERIPH_IRQ_EXTI0, NVIC_IRQ_ACTIVE ) );
 
-    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_EXTI0 ), NVIC->ISPR[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_EXTI0 ) ] );
+    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_EXTI0 ),
+                             NVIC->ISPR[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_EXTI0 ) ] );
     TEST_ASSERT_EQUAL_HEX32( 0u, NVIC->ICPR[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_EXTI0 ) ] );
 }
 
@@ -562,7 +616,8 @@ void Ut_Nvic_Set_PeriphIrq_Pending_Inactive_WritesIcpr( void )
 {
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_PeriphIrq_Pending( NVIC_PERIPH_IRQ_EXTI0, NVIC_IRQ_INACTIVE ) );
 
-    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_EXTI0 ), NVIC->ICPR[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_EXTI0 ) ] );
+    TEST_ASSERT_EQUAL_HEX32( UT_NVIC_REG_MASK( NVIC_PERIPH_IRQ_EXTI0 ),
+                             NVIC->ICPR[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_EXTI0 ) ] );
     TEST_ASSERT_EQUAL_HEX32( 0u, NVIC->ISPR[ UT_NVIC_REG_IDX( NVIC_PERIPH_IRQ_EXTI0 ) ] );
 }
 
@@ -587,7 +642,8 @@ void Ut_Nvic_Get_PeriphIrq_Pending_ReadsIsprBit( void )
     TEST_ASSERT_EQUAL( NVIC_IRQ_ACTIVE, irqFlag );
 
     /* Neighbour IRQ in the same register is not pending */
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Get_PeriphIrq_Pending( (nvic_PeriphIrqList_t)( NVIC_PERIPH_IRQ_USART1 + 1u ), &irqFlag ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_OK,
+                       Nvic_Get_PeriphIrq_Pending( (nvic_PeriphIrqList_t)( NVIC_PERIPH_IRQ_USART1 + 1u ), &irqFlag ) );
     TEST_ASSERT_EQUAL( NVIC_IRQ_INACTIVE, irqFlag );
 }
 
@@ -633,6 +689,30 @@ void Ut_Nvic_Set_CoreIrq_Handler_StoresHandler( void )
 
     handler();
     TEST_ASSERT_EQUAL_UINT32( 1u, utNvic_UserHandlerCnt );
+}
+
+
+/**
+ * \brief   Nvic_Set_CoreIrq_Handler() invalidates the instruction cache after the vector write.
+ *
+ * \details Initializes the module, marks the emulated ICIALLU and sets user SysTick handler.
+ *
+ * \par Expected results
+ * - NVIC_REQUEST_OK.
+ * - ICIALLU written (instruction cache invalidated), barriers DSB / ISB executed.
+ */
+void Ut_Nvic_Set_CoreIrq_Handler_InstructionCacheInvalidated( void )
+{
+    Nvic_Init();
+    SCB->ICIALLU = UT_NVIC_ICIALLU_MARK;
+    const uint32_t dsbCnt = CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB );
+    const uint32_t isbCnt = CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB );
+
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_CoreIrq_Handler( NVIC_CORE_IRQ_SYSTICK, Ut_Nvic_UserHandler ) );
+
+    TEST_ASSERT_EQUAL_HEX32( 0u, SCB->ICIALLU );
+    TEST_ASSERT_TRUE( dsbCnt < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_DSB ) );
+    TEST_ASSERT_TRUE( isbCnt < CmsisHost_Get_InstrCnt( CMSISHOST_INSTR_ISB ) );
 }
 
 

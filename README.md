@@ -26,6 +26,10 @@ configured in write-through" (Arm ID 1259864, silicon revision A) does not apply
 enabling the data cache has to keep DMA buffers out of cached memory or maintain the cache, and has
 to avoid write-through memory on silicon revision A.
 
+The Cortex-M7 takes the exception vector through the instruction cache: `Nvic_Set_CoreIrq_Handler`,
+`Nvic_Set_PeriphIrq_Handler` and `Nvic_Deinit` invalidate the instruction cache after the write of
+the RAM vector table (a cached line with the former vector would stay in use).
+
 ---
 
 ## Public API
