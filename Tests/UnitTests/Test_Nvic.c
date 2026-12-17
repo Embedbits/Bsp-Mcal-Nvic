@@ -425,12 +425,12 @@ void Ut_Nvic_Init_FpuLazyStackingDisabled( void )
  *
  * \par Expected results
  * - Reset handler is StartUp_Handler.
- * - SysTick handler is not NULL.
+ * - SysTick handler is not NVIC_NULL_PTR.
  */
 void Ut_Nvic_Init_CoreVectorsPointToDefaultHandlers( void )
 {
-    nvic_IsrCallback_t resetHandler = NULL;
-    nvic_IsrCallback_t sysTickHandler = NULL;
+    nvic_IsrCallback_t resetHandler = NVIC_NULL_PTR;
+    nvic_IsrCallback_t sysTickHandler = NVIC_NULL_PTR;
 
     Nvic_Init();
 
@@ -448,11 +448,11 @@ void Ut_Nvic_Init_CoreVectorsPointToDefaultHandlers( void )
  * \details Initializes the module and reads handlers of all peripheral IRQs.
  *
  * \par Expected results
- * - NVIC_REQUEST_OK for every IRQ, all handlers are equal and not NULL.
+ * - NVIC_REQUEST_OK for every IRQ, all handlers are equal and not NVIC_NULL_PTR.
  */
 void Ut_Nvic_Init_AllPeriphVectorsHaveDefaultHandler( void )
 {
-    nvic_IsrCallback_t firstHandler = NULL;
+    nvic_IsrCallback_t firstHandler = NVIC_NULL_PTR;
 
     Nvic_Init();
 
@@ -461,7 +461,7 @@ void Ut_Nvic_Init_AllPeriphVectorsHaveDefaultHandler( void )
 
     for( uint32_t irqId = 0u; NVIC_PERIPH_IRQ_SIZE > irqId; irqId++ )
     {
-        nvic_IsrCallback_t handler = NULL;
+        nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
         TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Get_PeriphIrq_Handler( (nvic_PeriphIrqList_t)irqId, &handler ) );
         TEST_ASSERT_EQUAL_PTR( firstHandler, handler );
@@ -480,7 +480,7 @@ void Ut_Nvic_Init_AllPeriphVectorsHaveDefaultHandler( void )
  */
 void Ut_Nvic_Deinit_RestoresDefaultHandlers( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     Nvic_Init();
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Set_PeriphIrq_Handler( NVIC_PERIPH_IRQ_USART1, Ut_Nvic_UserHandler ) );
@@ -503,7 +503,7 @@ void Ut_Nvic_Deinit_RestoresDefaultHandlers( void )
  */
 void Ut_Nvic_Set_PeriphIrq_Handler_StoresHandler( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     Nvic_Init();
 
@@ -517,7 +517,7 @@ void Ut_Nvic_Set_PeriphIrq_Handler_StoresHandler( void )
 /**
  * \brief   Nvic_Set_PeriphIrq_Handler() rejects invalid arguments.
  *
- * \details Calls the function with IRQ out of range and with NULL handler.
+ * \details Calls the function with IRQ out of range and with NVIC_NULL_PTR handler.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR in both cases.
@@ -525,24 +525,24 @@ void Ut_Nvic_Set_PeriphIrq_Handler_StoresHandler( void )
 void Ut_Nvic_Set_PeriphIrq_Handler_InvalidArgs_ReturnsError( void )
 {
     TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_PeriphIrq_Handler( NVIC_PERIPH_IRQ_SIZE, Ut_Nvic_UserHandler ) );
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_PeriphIrq_Handler( NVIC_PERIPH_IRQ_TIM2, NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_PeriphIrq_Handler( NVIC_PERIPH_IRQ_TIM2, NVIC_NULL_PTR ) );
 }
 
 
 /**
  * \brief   Nvic_Get_PeriphIrq_Handler() rejects invalid arguments.
  *
- * \details Calls the function with IRQ out of range and with NULL output pointer.
+ * \details Calls the function with IRQ out of range and with NVIC_NULL_PTR output pointer.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR in both cases.
  */
 void Ut_Nvic_Get_PeriphIrq_Handler_InvalidArgs_ReturnsError( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Handler( NVIC_PERIPH_IRQ_SIZE, &handler ) );
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Handler( NVIC_PERIPH_IRQ_TIM2, NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Handler( NVIC_PERIPH_IRQ_TIM2, NVIC_NULL_PTR ) );
 }
 
 
@@ -557,7 +557,7 @@ void Ut_Nvic_Get_PeriphIrq_Handler_InvalidArgs_ReturnsError( void )
  */
 void Ut_Nvic_DefaultPeriphHandler_CallsUserDefaultHandler( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     Nvic_Init();
 
@@ -571,14 +571,14 @@ void Ut_Nvic_DefaultPeriphHandler_CallsUserDefaultHandler( void )
 
 
 /**
- * \brief   Nvic_Set_DefaultHandler() rejects NULL handler.
+ * \brief   Nvic_Set_DefaultHandler() rejects NVIC_NULL_PTR handler.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR.
  */
 void Ut_Nvic_Set_DefaultHandler_Null_ReturnsError( void )
 {
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_DefaultHandler( NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_DefaultHandler( NVIC_NULL_PTR ) );
 }
 
 /* ========================= PERIPHERAL PRIORITY ============================ */
@@ -658,14 +658,14 @@ void Ut_Nvic_Get_PeriphIrq_Prio_ReadsIp( void )
 
 
 /**
- * \brief   Nvic_Get_PeriphIrq_Prio() rejects NULL output pointer.
+ * \brief   Nvic_Get_PeriphIrq_Prio() rejects NVIC_NULL_PTR output pointer.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR.
  */
 void Ut_Nvic_Get_PeriphIrq_Prio_NullPtr_ReturnsError( void )
 {
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Prio( NVIC_PERIPH_IRQ_TIM2, NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Prio( NVIC_PERIPH_IRQ_TIM2, NVIC_NULL_PTR ) );
 }
 
 /* ====================== PERIPHERAL ENABLE / PENDING ======================= */
@@ -808,7 +808,7 @@ void Ut_Nvic_Get_PeriphIrq_Pending_ReadsIsprBit( void )
 /**
  * \brief   Nvic_Get_PeriphIrq_Pending() rejects invalid arguments.
  *
- * \details Calls the function with IRQ out of range and with NULL output pointer.
+ * \details Calls the function with IRQ out of range and with NVIC_NULL_PTR output pointer.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR in both cases.
@@ -818,7 +818,7 @@ void Ut_Nvic_Get_PeriphIrq_Pending_InvalidArgs_ReturnsError( void )
     nvic_IrqFlag_t irqFlag = NVIC_IRQ_INACTIVE;
 
     TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Pending( NVIC_PERIPH_IRQ_SIZE,   &irqFlag ) );
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Pending( NVIC_PERIPH_IRQ_USART1, NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_PeriphIrq_Pending( NVIC_PERIPH_IRQ_USART1, NVIC_NULL_PTR ) );
 }
 
 /* ============================ CORE INTERRUPTS ============================= */
@@ -835,7 +835,7 @@ void Ut_Nvic_Get_PeriphIrq_Pending_InvalidArgs_ReturnsError( void )
  */
 void Ut_Nvic_Set_CoreIrq_Handler_StoresHandler( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     Nvic_Init();
 
@@ -853,19 +853,19 @@ void Ut_Nvic_Set_CoreIrq_Handler_StoresHandler( void )
  * \brief   Core handler setter / getter reject invalid arguments.
  *
  * \details Calls Nvic_Set_CoreIrq_Handler() and Nvic_Get_CoreIrq_Handler() with
- *          exception out of range and with NULL handler / output pointer.
+ *          exception out of range and with NVIC_NULL_PTR handler / output pointer.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR in all cases.
  */
 void Ut_Nvic_Set_CoreIrq_Handler_InvalidArgs_ReturnsError( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_CoreIrq_Handler( NVIC_CORE_IRQ_SIZE,    Ut_Nvic_UserHandler ) );
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_CoreIrq_Handler( NVIC_CORE_IRQ_SYSTICK, NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Set_CoreIrq_Handler( NVIC_CORE_IRQ_SYSTICK, NVIC_NULL_PTR ) );
     TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Handler( NVIC_CORE_IRQ_SIZE,    &handler ) );
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Handler( NVIC_CORE_IRQ_SYSTICK, NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Handler( NVIC_CORE_IRQ_SYSTICK, NVIC_NULL_PTR ) );
 }
 
 
@@ -880,7 +880,7 @@ void Ut_Nvic_Set_CoreIrq_Handler_InvalidArgs_ReturnsError( void )
  */
 void Ut_Nvic_DefaultCoreHandler_CallsUserDefaultHandler( void )
 {
-    nvic_IsrCallback_t handler = NULL;
+    nvic_IsrCallback_t handler = NVIC_NULL_PTR;
 
     Nvic_Init();
 
@@ -955,11 +955,11 @@ void Ut_Nvic_Set_CoreIrq_Prio_FixedPrioException_ReturnsError( void )
  * \brief   Nvic_Get_CoreIrq_Prio() reads priority from SHP register.
  *
  * \details Presets SysTick SHP byte to 7 << 4 and reads the priority, then calls the
- *          function for NMI (fixed priority) and with NULL output pointer.
+ *          function for NMI (fixed priority) and with NVIC_NULL_PTR output pointer.
  *
  * \par Expected results
  * - SysTick: NVIC_REQUEST_OK, priority 7.
- * - NMI, NULL pointer: NVIC_REQUEST_ERROR.
+ * - NMI, NVIC_NULL_PTR pointer: NVIC_REQUEST_ERROR.
  */
 void Ut_Nvic_Get_CoreIrq_Prio_ReadsShp( void )
 {
@@ -970,8 +970,8 @@ void Ut_Nvic_Get_CoreIrq_Prio_ReadsShp( void )
     TEST_ASSERT_EQUAL( NVIC_REQUEST_OK, Nvic_Get_CoreIrq_Prio( NVIC_CORE_IRQ_SYSTICK, &prio ) );
     TEST_ASSERT_EQUAL_UINT32( 7u, prio );
 
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Prio( NVIC_CORE_IRQ_NMI,     &prio ) );
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Prio( NVIC_CORE_IRQ_SYSTICK, NULL  ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Prio( NVIC_CORE_IRQ_NMI,     &prio         ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_CoreIrq_Prio( NVIC_CORE_IRQ_SYSTICK, NVIC_NULL_PTR ) );
 }
 
 
@@ -1006,14 +1006,14 @@ void Ut_Nvic_Get_FaultStatus_ReadsScbFaultRegisters( void )
 
 
 /**
- * \brief   Nvic_Get_FaultStatus() rejects NULL output pointer.
+ * \brief   Nvic_Get_FaultStatus() rejects NVIC_NULL_PTR output pointer.
  *
  * \par Expected results
  * - NVIC_REQUEST_ERROR.
  */
 void Ut_Nvic_Get_FaultStatus_NullPointer_ReturnsError( void )
 {
-    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_FaultStatus( NULL ) );
+    TEST_ASSERT_EQUAL( NVIC_REQUEST_ERROR, Nvic_Get_FaultStatus( NVIC_NULL_PTR ) );
 }
 
 /* =========================== LOCAL FUNCTIONS ============================== */
