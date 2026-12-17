@@ -115,7 +115,8 @@ extern uint32_t _estack;
 
 /** Vector table located at the begin of FLASH memory. Used until VTOR is
  *  switched to RAM table by \ref Nvic_Init, index is exception number. */
-__attribute__ ((section( NVIC_FLASH_VECT_SECTION ))) const void* vector_table[] = {
+__attribute__ ((section( NVIC_FLASH_VECT_SECTION ), used))
+static const void* nvic_FlashVectTable[] = {
     &_estack,                           /*  0 Initial Stack Pointer */
     StartUp_Handler,                    /*  1 Reset                 */
     Nvic_NMI_DefaultHandler,            /*  2 NMI                   */
@@ -298,7 +299,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Handler( nvic_PeriphIrqList_t irqId, cons
  * User can read configured handler address for required interrupt vector.
  *
  * \param irqId       [in]: Interrupt vector identification
- * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NULL.
+ * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -360,7 +361,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Prio( nvic_PeriphIrqList_t irqId, nvic_Ir
  * User can read configured priority for required interrupt vector.
  *
  * \param irqId    [in]: Interrupt vector identification
- * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NULL.
+ * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -506,7 +507,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Pending( nvic_PeriphIrqList_t irqId, nvic
  * User can read pending state of interrupt vector.
  *
  * \param irqId    [in]: Interrupt vector identification
- * \param irqFlag [out]: Pointer to store interrupt pending status. Must not be NULL.
+ * \param irqFlag [out]: Pointer to store interrupt pending status. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -580,7 +581,7 @@ nvic_RequestState_t Nvic_Set_CoreIrq_Handler( nvic_CoreIrqList_t irqId, const nv
  * User can read configured handler address for required core interrupt vector.
  *
  * \param irqId       [in]: Interrupt vector identification
- * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NULL.
+ * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -653,7 +654,7 @@ nvic_RequestState_t Nvic_Set_CoreIrq_Prio( nvic_CoreIrqList_t irqId, nvic_IrqPri
  *        (\ref NVIC_CORE_IRQ_MEMFAULT - \ref NVIC_CORE_IRQ_SYSTICK).
  *
  * \param irqId    [in]: Interrupt vector identification
- * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NULL.
+ * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -718,7 +719,7 @@ nvic_RequestState_t Nvic_Set_DefaultHandler( nvic_IsrCallback_t defaultHandler )
  * \note  Registers are only read, fault flags are not cleared. Fault address
  *        registers are valid only if the related valid flag is set in CFSR.
  *
- * \param faultStatus [out]: Pointer to store fault status. Must not be NULL.
+ * \param faultStatus [out]: Pointer to store fault status. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. Returns \ref NVIC_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref NVIC_REQUEST_ERROR.
