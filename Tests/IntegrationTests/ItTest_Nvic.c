@@ -121,12 +121,12 @@ void tearDown( void )
 /**
  * \brief   Peripheral handler on target is stored in the RAM vector table.
  *
- * \details Sets handler of DMA2 stream 7 interrupt line, reads it back and tries to set NULL
+ * \details Sets handler of DMA2 stream 7 interrupt line, reads it back and tries to set NVIC_NULL_PTR
  *          handler.
  *
  * \par Expected results
  * - Handler reads back the set handler.
- * - NULL handler: NVIC_REQUEST_ERROR.
+ * - NVIC_NULL_PTR handler: NVIC_REQUEST_ERROR.
  */
 void It_Nvic_Set_PeriphIrq_Handler_ReadBack( void )
 {
@@ -257,11 +257,11 @@ void It_Nvic_Set_PeriphIrq_Inactive_ActiveIrq_HandlerNotCalled( void )
  *
  * \details Sets user default handler (disables DMA2 stream 7 line when called), enables DMA2 stream 7
  *          line without registered handler and sets it pending. Then tries to set
- *          NULL default handler.
+ *          NVIC_NULL_PTR default handler.
  *
  * \par Expected results
  * - User default handler is called once.
- * - NULL default handler: NVIC_REQUEST_ERROR.
+ * - NVIC_NULL_PTR default handler: NVIC_REQUEST_ERROR.
  */
 void It_Nvic_Set_DefaultHandler_IrqWithoutHandler_DefaultHandlerCalled( void )
 {
@@ -525,11 +525,11 @@ void It_Nvic_Init_InstructionCacheEnabled_DataCacheDisabled( void )
  * \brief   Fault status is clear on target without fault.
  *
  * \details Reads the fault status after system reset, then calls the function with
- *          NULL pointer.
+ *          NVIC_NULL_PTR pointer.
  *
  * \par Expected results
  * - NVIC_REQUEST_OK, CFSR = 0, HFSR = 0.
- * - NULL pointer: NVIC_REQUEST_ERROR.
+ * - NVIC_NULL_PTR pointer: NVIC_REQUEST_ERROR.
  */
 void It_Nvic_Get_FaultStatus_NoFault_StatusRegistersCleared( void )
 {

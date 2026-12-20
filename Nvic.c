@@ -26,6 +26,7 @@ typedef struct
 static void Nvic_Config( void );
 static void Nvic_PeriphVectTableInit( void );
 static void Nvic_CoreVectTableInit( void );
+static void Nvic_VectTableSync( void );
 static void Nvic_DefaultPeriphIsr( void );
 static void Nvic_DefaultCoreIsr( void );
 static void Nvic_NMI_DefaultHandler( void );
@@ -122,7 +123,8 @@ extern uint32_t _estack;
 
 /** Vector table located at the begin of FLASH memory. Used until VTOR is
  *  switched to RAM table by \ref Nvic_Init, index is exception number. */
-__attribute__ ((section( NVIC_FLASH_VECT_SECTION ))) const void* vector_table[] = {
+__attribute__ ((section( NVIC_FLASH_VECT_SECTION ), used))
+static const void* nvic_FlashVectTable[] = {
     &_estack,                           /*  0 Initial Stack Pointer */
     StartUp_Handler,                    /*  1 Reset                 */
     Nvic_NMI_DefaultHandler,            /*  2 NMI                   */
@@ -241,6 +243,7 @@ void Nvic_Deinit( void )
 {
     Nvic_PeriphVectTableInit();
     Nvic_CoreVectTableInit();
+    Nvic_VectTableSync();
 
     Nvic_Config();
 }
@@ -255,7 +258,7 @@ void Nvic_Deinit( void )
  */
 void Nvic_Task( void )
 {
-
+    return;
 }
 
 
@@ -287,10 +290,11 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Handler( nvic_PeriphIrqList_t irqId, cons
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_PERIPH_IRQ_SIZE > irqId      ) &&
-        ( NVIC_NULL_PTR       != irqHandler )    )
+    if( ( NVIC_PERIPH_IRQ_SIZE >  irqId      ) &&
+        ( NVIC_NULL_PTR        != irqHandler )    )
     {
         nvic_IrqVectTable.PeriphIrq[ irqId ] = irqHandler;
+        Nvic_VectTableSync();
 
         returnState = NVIC_REQUEST_OK;
     }
@@ -309,7 +313,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Handler( nvic_PeriphIrqList_t irqId, cons
  * User can read configured handler address for required interrupt vector.
  *
  * \param irqId       [in]: Interrupt vector identification
- * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NULL.
+ * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -318,8 +322,8 @@ nvic_RequestState_t Nvic_Get_PeriphIrq_Handler( nvic_PeriphIrqList_t irqId, nvic
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_PERIPH_IRQ_SIZE > irqId      ) &&
-        ( NVIC_NULL_PTR       != irqHandler )    )
+    if( ( NVIC_PERIPH_IRQ_SIZE >  irqId      ) &&
+        ( NVIC_NULL_PTR        != irqHandler )    )
     {
         *irqHandler = nvic_IrqVectTable.PeriphIrq[ irqId ];
 
@@ -349,8 +353,8 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Prio( nvic_PeriphIrqList_t irqId, nvic_Ir
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_PERIPH_IRQ_SIZE > irqId   ) &&
-        ( NVIC_PRIO_MAX       >= irqPrio )    )
+    if( ( NVIC_PERIPH_IRQ_SIZE >  irqId   ) &&
+        ( NVIC_PRIO_MAX        >= irqPrio )    )
     {
         NVIC->IP[ (uint32_t)irqId ] = (uint8_t)( irqPrio << NVIC_PRIO_SHIFT );
 
@@ -371,7 +375,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Prio( nvic_PeriphIrqList_t irqId, nvic_Ir
  * User can read configured priority for required interrupt vector.
  *
  * \param irqId    [in]: Interrupt vector identification
- * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NULL.
+ * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -380,8 +384,8 @@ nvic_RequestState_t Nvic_Get_PeriphIrq_Prio( nvic_PeriphIrqList_t irqId, nvic_Ir
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_PERIPH_IRQ_SIZE > irqId   ) &&
-        ( NVIC_NULL_PTR       != irqPrio )    )
+    if( ( NVIC_PERIPH_IRQ_SIZE >  irqId   ) &&
+        ( NVIC_NULL_PTR        != irqPrio )    )
     {
         *irqPrio = (nvic_IrqPrio_t)( (uint32_t)NVIC->IP[ (uint32_t)irqId ] >> NVIC_PRIO_SHIFT );
 
@@ -477,7 +481,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Inactive( nvic_PeriphIrqList_t irqId )
  *
  * \param irqId     [in]: Interrupt vector identification
  * \param irqState [out]: Pointer to store \ref NVIC_FUNCTION_ACTIVE when the vector is activated,
- *                        \ref NVIC_FUNCTION_INACTIVE otherwise. Must not be NULL.
+ *                        \ref NVIC_FUNCTION_INACTIVE otherwise. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -561,7 +565,7 @@ nvic_RequestState_t Nvic_Set_PeriphIrq_Pending( nvic_PeriphIrqList_t irqId, nvic
  * User can read pending state of interrupt vector.
  *
  * \param irqId    [in]: Interrupt vector identification
- * \param irqFlag [out]: Pointer to store interrupt pending status. Must not be NULL.
+ * \param irqFlag [out]: Pointer to store interrupt pending status. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -570,8 +574,8 @@ nvic_RequestState_t Nvic_Get_PeriphIrq_Pending( nvic_PeriphIrqList_t irqId, nvic
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_PERIPH_IRQ_SIZE > irqId   ) &&
-        ( NVIC_NULL_PTR       != irqFlag )    )
+    if( ( NVIC_PERIPH_IRQ_SIZE >  irqId   ) &&
+        ( NVIC_NULL_PTR        != irqFlag )    )
     {
         const uint32_t irqRegOffset = ( (uint32_t)irqId ) >> NVIC_IRQ_REG_IDX_SHIFT;
         const uint32_t irqMask      = NVIC_IRQ_REG_BIT << ( ( (uint32_t)irqId ) & NVIC_IRQ_REG_BIT_MASK );
@@ -612,10 +616,11 @@ nvic_RequestState_t Nvic_Set_CoreIrq_Handler( nvic_CoreIrqList_t irqId, const nv
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_CORE_IRQ_SIZE > irqId        ) &&
-        ( NVIC_NULL_PTR       != irqHandler )    )
+    if( ( NVIC_CORE_IRQ_SIZE >  irqId      ) &&
+        ( NVIC_NULL_PTR      != irqHandler )    )
     {
         nvic_IrqVectTable.CoreIrq[ irqId ] = irqHandler;
+        Nvic_VectTableSync();
 
         returnState = NVIC_REQUEST_OK;
     }
@@ -634,7 +639,7 @@ nvic_RequestState_t Nvic_Set_CoreIrq_Handler( nvic_CoreIrqList_t irqId, const nv
  * User can read configured handler address for required core interrupt vector.
  *
  * \param irqId       [in]: Interrupt vector identification
- * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NULL.
+ * \param irqHandler [out]: Pointer to store interrupt vector callback routine address. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -643,8 +648,8 @@ nvic_RequestState_t Nvic_Get_CoreIrq_Handler( nvic_CoreIrqList_t irqId, nvic_Isr
 {
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
-    if( ( NVIC_CORE_IRQ_SIZE > irqId      ) &&
-        ( NVIC_NULL_PTR     != irqHandler )    )
+    if( ( NVIC_CORE_IRQ_SIZE >  irqId      ) &&
+        ( NVIC_NULL_PTR      != irqHandler )    )
     {
         *irqHandler = nvic_IrqVectTable.CoreIrq[ irqId ];
 
@@ -679,9 +684,9 @@ nvic_RequestState_t Nvic_Set_CoreIrq_Prio( nvic_CoreIrqList_t irqId, nvic_IrqPri
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
     /* Reset, NMI and HardFault have fixed priority - not present in SHPR registers */
-    if( ( NVIC_CORE_IRQ_SIZE     > irqId   ) &&
-        ( NVIC_CORE_IRQ_MEMFAULT <= irqId  ) &&
-        ( NVIC_PRIO_MAX         >= irqPrio )    )
+    if( ( NVIC_CORE_IRQ_SIZE     >  irqId   ) &&
+        ( NVIC_CORE_IRQ_MEMFAULT <= irqId   ) &&
+        ( NVIC_PRIO_MAX          >= irqPrio )    )
     {
         const uint32_t shprIdx = ( (uint32_t)irqId + NVIC_CORE_IRQ_EXC_OFFSET ) - NVIC_SHPR_FIRST_EXC;
 
@@ -707,7 +712,7 @@ nvic_RequestState_t Nvic_Set_CoreIrq_Prio( nvic_CoreIrqList_t irqId, nvic_IrqPri
  *        (\ref NVIC_CORE_IRQ_MEMFAULT - \ref NVIC_CORE_IRQ_SYSTICK).
  *
  * \param irqId    [in]: Interrupt vector identification
- * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NULL.
+ * \param irqPrio [out]: Pointer to store interrupt vector priority. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. If request executed successfully returns "OK",
  *         otherwise returns error.
@@ -717,9 +722,9 @@ nvic_RequestState_t Nvic_Get_CoreIrq_Prio( nvic_CoreIrqList_t irqId, nvic_IrqPri
     nvic_RequestState_t returnState = NVIC_REQUEST_ERROR;
 
     /* Reset, NMI and HardFault have fixed priority - not present in SHPR registers */
-    if( ( NVIC_CORE_IRQ_SIZE     > irqId   ) &&
-        ( NVIC_CORE_IRQ_MEMFAULT <= irqId  ) &&
-        ( NVIC_NULL_PTR         != irqPrio )    )
+    if( ( NVIC_CORE_IRQ_SIZE     >  irqId   ) &&
+        ( NVIC_CORE_IRQ_MEMFAULT <= irqId   ) &&
+        ( NVIC_NULL_PTR          != irqPrio )    )
     {
         const uint32_t shprIdx = ( (uint32_t)irqId + NVIC_CORE_IRQ_EXC_OFFSET ) - NVIC_SHPR_FIRST_EXC;
 
@@ -772,7 +777,7 @@ nvic_RequestState_t Nvic_Set_DefaultHandler( nvic_IsrCallback_t defaultHandler )
  * \note  Registers are only read, fault flags are not cleared. Fault address
  *        registers are valid only if the related valid flag is set in CFSR.
  *
- * \param faultStatus [out]: Pointer to store fault status. Must not be NULL.
+ * \param faultStatus [out]: Pointer to store fault status. Must not be NVIC_NULL_PTR.
  *
  * \return Processing request state. Returns \ref NVIC_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref NVIC_REQUEST_ERROR.
@@ -883,6 +888,25 @@ static void Nvic_CoreVectTableInit( void )
     nvic_IrqVectTable.CoreIrq[ NVIC_CORE_IRQ_DEBUGMONITOR ] = Nvic_DebugMonitor_DefaultHandler;
     nvic_IrqVectTable.CoreIrq[ NVIC_CORE_IRQ_PENDSV       ] = Nvic_PendSv_DefaultHandler;
     nvic_IrqVectTable.CoreIrq[ NVIC_CORE_IRQ_SYSTICK      ] = Nvic_SysTick_DefaultHandler;
+}
+
+
+/**
+ * \brief Makes a changed RAM vector table valid for the exception entry.
+ *
+ * The Cortex-M7 takes the exception vector through the instruction cache: a line
+ * of the RAM vector table cached with the former vector stays in use after the
+ * data write of a new one. The instruction cache is invalidated (with DSB / ISB).
+ * Nothing is done on a core without instruction cache.
+ */
+static void Nvic_VectTableSync( void )
+{
+#if defined(__ICACHE_PRESENT) && \
+    (__ICACHE_PRESENT == 1U)
+    SCB_InvalidateICache();
+#else
+    return;
+#endif
 }
 
 
@@ -1044,7 +1068,7 @@ static void Nvic_PendSv_DefaultHandler( void )
  */
 static void Nvic_SysTick_DefaultHandler( void )
 {
-
+    return;
 }
 
 /* =========================== INTERRUPT HANDLERS =========================== */
